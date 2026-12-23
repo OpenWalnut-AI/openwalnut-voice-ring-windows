@@ -106,7 +106,9 @@ internal sealed class RingChecks(Ring ring)
                         try { await ring.CallAsync("stopMeasurement"); }
                         catch { throw new CheckFailure("stopFailed"); }
                     }
-                    detail = await CheckAsync(id, renderState, cancellation);
+                    detail = id == "heartRate"
+                        ? await MeasureAsync(ring, id, cancellation, seconds: 10)
+                        : await CheckAsync(id, renderState, cancellation);
                 }
                 cancellation.ThrowIfCancellationRequested();
                 Set(new CheckRow(id, "passed", DurationMs: watch.ElapsedMilliseconds), detail);
@@ -225,7 +227,7 @@ internal sealed class RingChecks(Ring ring)
     static string Count(int count, string emptyReason = "noData") =>
         count > 0 ? count.ToString() : throw new CheckFailure(emptyReason);
 
-    internal static async Task<string> MeasureAsync(Ring ring, string kind, CancellationToken cancellation)
+    internal static async Task<string> MeasureAsync(Ring ring, string kind, CancellationToken cancellation, int seconds = 30)
     {
         for (int attempt = 0; attempt <= 6; attempt++)
         {
@@ -246,7 +248,7 @@ internal sealed class RingChecks(Ring ring)
             try
             {
                 cancellation.ThrowIfCancellationRequested();
-                await ring.CallAsync("measure", new { kind, seconds = kind == "temperature" ? 10 : 30 });
+                await ring.CallAsync("measure", new { kind, seconds = kind == "temperature" ? 10 : seconds });
                 result = await outcome.Task.WaitAsync(TimeSpan.FromSeconds(45), cancellation);
             }
             catch (TimeoutException)

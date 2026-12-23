@@ -1,0 +1,23 @@
+name: Windows SDK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish Demo -c Release -r win-x64 --self-contained false -o dist/demo
+      - run: ./dist/demo/Demo.exe --test
+      - run: dotnet pack VoiceRing -c Release -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenWalnut-Voice-Ring-Windows
+          path: dist/

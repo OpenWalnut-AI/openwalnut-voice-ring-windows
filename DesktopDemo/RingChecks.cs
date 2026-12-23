@@ -44,6 +44,7 @@ internal sealed class RingChecks(Ring ring)
         var started = DateTimeOffset.UtcNow;
         var rows = Steps.ToDictionary(id => id, id => new CheckRow(id, "pending"));
         var blocked = false;
+        var recoveriesRemaining = 2;
         var order = withMeasurements
             ? Steps.Where(id => !DeferredChecks.Contains(id)).Concat(Steps.Where(DeferredChecks.Contains))
             : Steps;
@@ -68,7 +69,40 @@ internal sealed class RingChecks(Ring ring)
             var watch = Stopwatch.StartNew();
             try
             {
-                var detail = await CheckAsync(id, renderState, cancellation);
+                string? detail;
+                try
+                {
+                    detail = await CheckAsync(id, renderState, cancellation);
+                }
+                catch (Exception error) when (recoveriesRemaining > 0 && !cancellation.IsCancellationRequested
+                    && id is not ("initialization" or "bluetooth" or "connection")
+                    && (error is not CheckFailure issue || issue.Reason != "stopFailed"))
+                {
+                    var snapshot = await ring.CallAsync("state");
+                    if (snapshot.True("connected") || snapshot.Text("savedId") is null) throw;
+                    recoveriesRemaining--;
+                    Set(new CheckRow(id, "running", "reconnecting"));
+                    await Task.Delay(750, cancellation);
+                    try
+                    {
+                        await ring.CallAsync("prepare", new { request = true });
+                        cancellation.ThrowIfCancellationRequested();
+                        state = await ring.CallAsync("reconnect");
+                    }
+                    catch (Exception failure) when (failure is not OperationCanceledException)
+                    {
+                        throw new CheckFailure("disconnected");
+                    }
+                    renderState(state);
+                    if (!state.True("connected")) throw new CheckFailure("disconnected");
+                    cancellation.ThrowIfCancellationRequested();
+                    if (VitalChecks.Contains(id))
+                    {
+                        try { await ring.CallAsync("stopMeasurement"); }
+                        catch { throw new CheckFailure("stopFailed"); }
+                    }
+                    detail = await CheckAsync(id, renderState, cancellation);
+                }
                 cancellation.ThrowIfCancellationRequested();
                 Set(new CheckRow(id, "passed", DurationMs: watch.ElapsedMilliseconds), detail);
             }

@@ -441,6 +441,7 @@ public partial class MainWindow : Window
     string ReasonLabel(string reason, string? detail) => reason switch
     {
         "selectDevice" => Local("Scan and select a ring first.", "请先扫描并选择戒指。"),
+        "reconnecting" => Local("Ring disconnected. Reconnecting…", "戒指已断开，正在重连…"),
         "dependency" => Local("An earlier required check did not pass.", "前置检查未通过。"),
         "notSelected" => Local("Measurement checks were excluded.", "未选择测量测试。"),
         "noData" => Local("No data available.", "暂无数据。"),

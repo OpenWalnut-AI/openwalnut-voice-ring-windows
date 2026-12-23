@@ -44,17 +44,22 @@ internal sealed class RingChecks(Ring ring)
         var started = DateTimeOffset.UtcNow;
         var rows = Steps.ToDictionary(id => id, id => new CheckRow(id, "pending"));
         var blocked = false;
-        var recoveriesRemaining = 2;
+        var recoveriesRemaining = 4;
+        var measurementStopFailed = false;
         var order = withMeasurements
-            ? Steps.Where(id => !DeferredChecks.Contains(id)).Concat(Steps.Where(DeferredChecks.Contains))
+            ? Steps.Where(id => !DeferredChecks.Contains(id) && !VitalChecks.Contains(id))
+                .Concat(new[] { "heartRate", "temperature", "spo2" }).Concat(Steps.Where(DeferredChecks.Contains))
             : Steps;
 
         foreach (var id in order)
         {
-            if (cancellation.IsCancellationRequested || (!withMeasurements && VitalChecks.Contains(id)) || blocked)
+            var requiresIdleRing = VitalChecks.Contains(id) || id is "history" or "sleep";
+            if (cancellation.IsCancellationRequested || (!withMeasurements && VitalChecks.Contains(id))
+                || (blocked && id != "clips") || (measurementStopFailed && requiresIdleRing))
             {
                 var reason = cancellation.IsCancellationRequested ? "cancelled"
-                    : !withMeasurements && VitalChecks.Contains(id) ? "notSelected" : "dependency";
+                    : !withMeasurements && VitalChecks.Contains(id) ? "notSelected"
+                    : measurementStopFailed ? "stopFailed" : "dependency";
                 Set(new CheckRow(id, "skipped", reason));
                 continue;
             }
@@ -119,7 +124,7 @@ internal sealed class RingChecks(Ring ring)
                     _ => "failed"
                 };
                 Set(new CheckRow(id, status, error.Reason, watch.ElapsedMilliseconds), error.Message);
-                if (error.Reason is "disconnected" or "stopFailed") blocked = true;
+                if (error.Reason == "stopFailed") measurementStopFailed = true;
             }
             catch (Exception error)
             {

@@ -2,7 +2,13 @@
 
 Native C# SDK for Windows 10 2004+ and Windows 11 x64. Uses .NET 8, WinRT Bluetooth and a protected local protocol runtime. No Flutter installation is needed. Keep the QuickJS license with distributions.
 
-## Build and run
+## Windows desktop demo
+
+Extract the Windows x64 native demo ZIP and run `OpenWalnutVoiceRingDemo.exe`. For a local development build, run `dotnet run --project DesktopDemo` with the .NET 8 SDK. Select a ring and connect before starting a test.
+
+**One-click test** offers full checks after confirming the ring is worn, or connection and data checks without measurements. Both modes show individual results and can export a JSON report with outcome, reason and timing. Sleep with no recent samples appears as **No data**. Initiate recording and touch tests separately from the main window. The language picker switches between English and Simplified Chinese.
+
+## Build and run the CLI
 
 Install .NET 8 SDK and enable Bluetooth. For a packaged app declare the bluetooth device capability. In PowerShell, run these commands in the repository root.
 

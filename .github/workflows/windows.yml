@@ -16,8 +16,26 @@ jobs:
           dotnet-version: 8.0.x
       - run: dotnet publish Demo -c Release -r win-x64 --self-contained false -o dist/demo
       - run: ./dist/demo/Demo.exe --test
+      - run: dotnet publish DesktopDemo -c Release -r win-x64 --self-contained true -o dist/desktop
+      - name: Verify the native desktop window and offline test report
+        shell: pwsh
+        run: |
+          $demo = Start-Process ./dist/desktop/OpenWalnutVoiceRingDemo.exe -ArgumentList '--test' -PassThru
+          if (-not $demo.WaitForExit(60000)) {
+            Stop-Process -Id $demo.Id
+            throw "Desktop smoke test timed out."
+          }
+          if ($demo.ExitCode -ne 0) { throw "Desktop smoke test failed with exit code $($demo.ExitCode)." }
+      - name: Package the native desktop demo
+        shell: pwsh
+        run: |
+          Copy-Item QuickJS-LICENSE dist/desktop/
+          Compress-Archive -Path dist/desktop/* -DestinationPath dist/OpenWalnut-Voice-Ring-Windows-Native-x64.zip
       - run: dotnet pack VoiceRing -c Release -o dist
       - uses: actions/upload-artifact@v4
         with:
           name: OpenWalnut-Voice-Ring-Windows
-          path: dist/
+          path: |
+            dist/demo/
+            dist/*.nupkg
+            dist/OpenWalnut-Voice-Ring-Windows-Native-x64.zip

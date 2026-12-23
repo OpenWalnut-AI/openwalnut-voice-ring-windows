@@ -8,6 +8,12 @@ Extract the Windows x64 native demo ZIP and run `OpenWalnutVoiceRingDemo.exe`. F
 
 **One-click test** offers full checks after confirming the ring is worn, or connection and data checks without measurements. Both modes show individual results and can export a JSON report with outcome, reason and timing. Sleep with no recent samples appears as **No data**. Initiate recording and touch tests separately from the main window. The language picker switches between English and Simplified Chinese.
 
+The full test runs heart rate, temperature and blood oxygen before downloading history. When the ring disconnects, the demo can reconnect to the saved device and retry the interrupted check once, with up to four reconnection attempts per run. An interrupted heart rate check uses a 10-second cycle after reconnection. Each measurement requires a completed reading to pass. If a measurement cannot be stopped, the checks that need an idle ring are skipped and the local recording list can still be checked.
+
+The sleep check first looks for sleep samples from the last seven days in synced history, then tries a dedicated read when the ring can provide one. An empty result appears as **No data**. A skipped row shows its reason, such as measurements excluded, a failed prerequisite, or cancellation.
+
+Download the `OpenWalnut-Voice-Ring-Windows` artifact from a successful Windows SDK run. Open `OpenWalnut-Voice-Ring-Windows-Native-x64.zip` from the artifact and extract the full folder before opening the demo. The ZIP includes the .NET runtime. [Windows SDK builds](https://github.com/OpenWalnut-AI/openwalnut-voice-ring-windows/actions/workflows/windows.yml)
+
 ## Build and run the CLI
 
 Install .NET 8 SDK and enable Bluetooth. For a packaged app declare the bluetooth device capability. In PowerShell, run these commands in the repository root.

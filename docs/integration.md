@@ -1,4 +1,6 @@
-# Windows integration
+# Windows SDK integration
+
+[Set up](#net-integration-examples) · [Connect](#discover-and-connect-from-a-wpf-window) · [Measure](#measure-and-display-a-reading) · [History](#read-history-and-sleep) · [Recording](#record-a-new-clip-and-replay-it) · [Command reference](./api.md)
 
 ## .NET integration examples
 
@@ -45,7 +47,51 @@ public sealed class RingSession : IAsyncDisposable
 }
 ```
 
-The UI should deduplicate `found` rows by ID and take no action on an unselected device. Check `connected` in the connect reply before enabling controls. Fetch `state` and call `reconnect` when the stored ID is available and the user requests reconnection.
+Insert or update device rows from `found` events using `value.id`. End the scan indicator on `scanStopped` or `scanError`. After the user selects a device, wait until the connect reply or a `state` event reports `connected: true`. Call `refresh` to show battery, steps and firmware. On the next launch, read `state.savedId`, then call `prepare` followed by `reconnect` if a selection exists. If reconnect fails, offer Scan.
+
+### Measure and display a reading
+
+Use the existing dispatcher event handler while a measurement is active. For example, to start a 30-second heart rate check, call the following on the connected session.
+
+```csharp
+await ring.CallAsync("measure", new { kind = "heartRate", seconds = 30 });
+```
+
+The reply confirms the start. In the listener, match `type == "vitals"` and `value.kind` to the active measurement. Show `value.progress` when available. When `value.completed` is true, display the reading if valid. Show the SDK error if `value.error` is present. If no terminal event arrives, clear the progress UI and stop the measurement if the link is still active.
+
+| Reading | `kind` | Field in the terminal event |
+| --- | --- | --- |
+| Heart rate | `heartRate` | `heartRate` in bpm. |
+| Blood oxygen | `spo2` | `oxygen` as a percentage. |
+| Temperature | `temperature` | `temperature / 100` in °C. |
+
+Call `stopMeasurement` from the Cancel button. Wait until the measurement has ended before starting a history sync, workout or recording.
+
+### Read history and sleep
+
+Call `syncHistory` to download recent samples from the ring and `history` to read the local cache. For sleep, pass a starting timestamp in milliseconds. The ring should be connected, off its charger and idle.
+
+```csharp
+using System;
+using System.Text.Json;
+using System.Threading.Tasks;
+using OpenWalnut.VoiceRing;
+
+public static class RingHistory
+{
+    public static async Task<(JsonElement Samples, JsonElement Sleep)> SyncAsync(Ring ring)
+    {
+        var samples = await ring.CallAsync("syncHistory");
+        var since = DateTimeOffset.UtcNow.AddDays(-7).ToUnixTimeMilliseconds();
+        var sleep = await ring.CallAsync("sleep", new { since });
+        if (samples.ValueKind != JsonValueKind.Array || sleep.ValueKind != JsonValueKind.Array)
+            throw new InvalidOperationException("Expected sample arrays from the ring.");
+        return (samples, sleep);
+    }
+}
+```
+
+History sample `timestamp` is in Unix seconds. Sleep `at` is in Unix milliseconds. Use `DateTimeOffset.FromUnixTimeSeconds` and `DateTimeOffset.FromUnixTimeMilliseconds` respectively. A successful empty response can appear as No data. Display exceptions as errors so the user can retry.
 
 ### Record a new clip and replay it
 
@@ -89,6 +135,6 @@ public static class RingRecordings
 }
 ```
 
-Show an empty-result message when the second function returns false. For replay controls, compare `state.playing` with the selected clip's `path` and keep passing its `id` to `togglePlayback`. To implement measurements, use the same dispatcher event handler and select `vitals` with a matching `kind` and a terminal result. Find all command sequences and data units in the [feature guide](./features.md).
+Show an empty-result message when the second function returns false. For replay controls, compare `state.playing` with the selected clip's `path` and keep passing its `id` to `togglePlayback`. Find all command sequences and data units in the [feature guide](./features.md).
 
 See the [command reference](./api.md) for arguments and response schemas.

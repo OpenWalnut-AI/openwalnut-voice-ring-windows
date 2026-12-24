@@ -1,5 +1,7 @@
 # OpenWalnut Voice Ring for Windows
 
+[Integration examples](docs/integration.md) · [Feature guide](docs/features.md) · [Command reference](docs/api.md)
+
 Native C# SDK for Windows 10 2004+ and Windows 11 x64. Uses .NET 8, WinRT Bluetooth and a protected local protocol runtime. No Flutter installation is needed. Keep the QuickJS license with distributions.
 
 ## Windows desktop demo

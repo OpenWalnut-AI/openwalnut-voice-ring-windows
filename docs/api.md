@@ -1,5 +1,7 @@
 # OpenWalnut Voice Ring desktop API
 
+Follow the [Windows integration examples](./integration.md) and [feature guide](./features.md) for common workflows.
+
 See the [native setup and calling conventions](../README.md). The command names are case sensitive. Supply a JSON object for options. Coordinates and optional recovery dimensions use physical pixels. Send prepare before scanning or reconnecting. A single session owns scanning, connections, audio and settings. Bluetooth permission and the operating system radio must be enabled.
 
 ## Command reference
@@ -47,7 +49,7 @@ Use an empty object when no arguments are needed. Replace example IDs and dimens
 | `startPinch` | `{"action":"soundCue","sensitivity":"medium"}` | State | Actions include soundCue (host plays sound), voiceMemo (add consent true), ledBeacon and heartRate. Sensitivity is low, medium (default) or high. |
 | `stopPinch` | `{"keepImu":false}` | State | Stop gesture detection. Set keepImu to true to retain motion updates. |
 | `readHid` | `{}` | State | Read supported modes and masks before changing settings. |
-| `setHid` | `{"gestures":false,"mode":1,"width":1080,"height":1920}` | State | Use display pixels. Touch mode 4 requires consent true. Android snapPlayback requires a supported snapMode. |
+| `setHid` | `{"gestures":false,"mode":1,"width":1080,"height":1920}` | State | Use display pixels. Touch mode 4 requires consent true. |
 | `recoverRecording` | `{"consent":true,"width":1080,"height":1920}` | State | Read touch capabilities, restart, reconnect and enable hold-to-record. Use display pixels. |
 | `resetHold` | `{"consent":true,"width":1080,"height":1920}` | State | Restart and reconnect the device to recover hold recording. Use display pixels. |
 
